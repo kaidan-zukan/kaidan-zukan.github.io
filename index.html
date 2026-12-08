@@ -202,6 +202,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betw
 <li>各項目の「怖さレベル」は、読者の投票(1〜5)の平均です。票が3票に満たない項目は平均を表示しません。</li>
 <li>投票はブラウザごとに1項目1票で、あとから変更できます。名前やメールアドレスなどの個人情報は集めません。</li>
 </ul>
+<h3>閲覧数の集計</h3>
+<ul>
+<li>サイト改善のため、ページごとに「何回見られたか」を日付ごとに数えています。</li>
+<li>記録するのはページ名・日付・回数だけです。名前、IPアドレス、閲覧した人を見分ける情報は保存しません。Cookieによる追跡や広告目的の解析も行っていません。</li>
+</ul>
 <h3>実在の事件・事故について</h3>
 <ul>
 <li>事件や事故にまつわる話には「事件・事故に関わる」と表示します。</li>
@@ -418,9 +423,13 @@ const route=()=>{
   if(t){cur=t;$('tyn').textContent=t.name;$('tyd').textContent=t.desc;$('q').value='';kind='';renderChips();renderItems()}
   if(y||t||ab)window.scrollTo(0,0);
 };
-addEventListener('hashchange',route);route();
+const pvQ=[];const pvPath=()=>{const h=location.hash.replace(/^#/,'').toLowerCase();return /^[a-z0-9-]{1,64}$/.test(h)?h:'home'};
+const pvSend=p=>{try{const k='kz-pv-'+p,now=Date.now(),last=+sessionStorage.getItem(k)||0;if(now-last<30*60*1000)return;sessionStorage.setItem(k,String(now))}catch(e){}
+  sb.rpc('increment_view',{p}).then(()=>{},()=>{})};
+const pageView=()=>{const p=pvPath();if(sb)pvSend(p);else pvQ.push(p)};
+addEventListener('hashchange',()=>{route();pageView()});route();
 
-const V_MIN=3;let sb=null,scores={},mine={};
+const V_MIN=3;let sb=null,scores={},mine={};pageView();
 const paintVotes=()=>{document.querySelectorAll('.vote').forEach(el=>{const id=el.dataset.id,sc=scores[id],a=el.querySelector('.avg');
   const set=t=>{if(a.textContent!==t)a.textContent=t};
   if(!sb){set('投票は準備中です');el.querySelectorAll('button').forEach(b=>{if(!b.disabled)b.disabled=true});return}
@@ -433,7 +442,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('.vote butt
   if(error){b.closest('.vote').querySelector('.avg').textContent='投票できませんでした。時間をおいてお試しください';return}await loadScores()});
 let paintQ=0;const voteMO=new MutationObserver(()=>{if(paintQ)return;paintQ=requestAnimationFrame(()=>{paintQ=0;paintVotes()})});voteMO.observe(document.querySelector('main'),{childList:true,subtree:true});
 (async()=>{const c=window.KZ_CONFIG||{};if(!c.supabaseUrl||!c.supabaseAnonKey||!window.supabase){paintVotes();return}
-  try{sb=window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey);const {data:{session}}=await sb.auth.getSession();if(!session)await sb.auth.signInAnonymously();await loadScores()}catch(err){sb=null;paintVotes()}})();
+  try{sb=window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey);const {data:{session}}=await sb.auth.getSession();if(!session)await sb.auth.signInAnonymously();pvQ.splice(0).forEach(pvSend);await loadScores()}catch(err){sb=null;paintVotes()}})();
 
 }
 </script>
