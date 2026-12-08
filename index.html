@@ -422,15 +422,16 @@ addEventListener('hashchange',route);route();
 
 const V_MIN=3;let sb=null,scores={},mine={};
 const paintVotes=()=>{document.querySelectorAll('.vote').forEach(el=>{const id=el.dataset.id,sc=scores[id],a=el.querySelector('.avg');
-  if(!sb){a.textContent='投票は準備中です';el.querySelectorAll('button').forEach(b=>b.disabled=true);return}
-  a.textContent=sc&&sc.n>=V_MIN?`平均 ${sc.avg.toFixed(1)} (${sc.n}票)`:`まだ票が少ないため集計前です${sc?`(${sc.n}票)`:''}`;
-  el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(mine[id]===+b.dataset.n)))})};
+  const set=t=>{if(a.textContent!==t)a.textContent=t};
+  if(!sb){set('投票は準備中です');el.querySelectorAll('button').forEach(b=>{if(!b.disabled)b.disabled=true});return}
+  set(sc&&sc.n>=V_MIN?`平均 ${sc.avg.toFixed(1)} (${sc.n}票)`:`まだ票が少ないため集計前です${sc?`(${sc.n}票)`:''}`);
+  el.querySelectorAll('button').forEach(b=>{const v=String(mine[id]===+b.dataset.n);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v)})})};
 const loadScores=async()=>{const {data}=await sb.from('item_scores').select('*');scores={};(data||[]).forEach(r=>scores[r.item_id]={avg:+r.avg_score,n:+r.votes});
   const {data:m}=await sb.from('votes').select('item_id,score');mine={};(m||[]).forEach(r=>mine[r.item_id]=r.score);paintVotes()};
 document.addEventListener('click',async e=>{const b=e.target.closest('.vote button');if(!b||!sb)return;const id=b.closest('.vote').dataset.id,n=+b.dataset.n;
   b.disabled=true;const {error}=await sb.from('votes').upsert({item_id:id,score:n},{onConflict:'item_id,voter_id'});b.disabled=false;
   if(error){b.closest('.vote').querySelector('.avg').textContent='投票できませんでした。時間をおいてお試しください';return}await loadScores()});
-new MutationObserver(()=>paintVotes()).observe(document.querySelector('main'),{childList:true,subtree:true});
+let paintQ=0;const voteMO=new MutationObserver(()=>{if(paintQ)return;paintQ=requestAnimationFrame(()=>{paintQ=0;paintVotes()})});voteMO.observe(document.querySelector('main'),{childList:true,subtree:true});
 (async()=>{const c=window.KZ_CONFIG||{};if(!c.supabaseUrl||!c.supabaseAnonKey||!window.supabase){paintVotes();return}
   try{sb=window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey);const {data:{session}}=await sb.auth.getSession();if(!session)await sb.auth.signInAnonymously();await loadScores()}catch(err){sb=null;paintVotes()}})();
 
