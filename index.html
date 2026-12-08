@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>怪談図鑑</title>
+<meta name="claude:search" content="ホラー系YouTuberを主題に、各YouTuberが動画で紹介した怪談、心霊スポット、心霊写真・映像、都市伝説をまとめる図鑑サイトの試作版。夜の柳に吊るされた札からYouTuberを選び、紹介動画へのリンクと、確認済みの事実・言い伝え・要確認を分けた項目を読める。和風の夜景と朱色の札を使った暗いデザイン。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: 怪談好きに向けた夜の展示。静かで、少し怖く、資料としては誠実
+   IDEA   寺の柳に吊るされた千社札と、博物館の標本ラベル。札がYouTuber、ラベルが紹介された項目
+   PICTURE 月夜の柳と、枝から下がるYouTuberの札(押すとその人のページへ)
+   COLOUR 夜の藍墨 #0e1016、和紙の白 #ece6d8、朱 #e0452b、苔灰 #7c8579
+   TYPE   しっぽり明朝 B1(見出し)+ Noto Sans JP(本文)
+   LAYOUT PC: 見出しを上に、柳の絵を全幅で。下にカテゴリの標本棚。スマホ: 見出し、絵、札、一覧の順 */
+:root{color-scheme:dark;--bg:#0e1016;--bg2:#151822;--ink:#ece6d8;--dim:#a9a396;--moss:#7c8579;--red:#e0452b;--line:#2a2e3a;--paper:#ece6d8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ink)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;max-width:1240px;margin:0 auto;padding:10px max(5vw,16px)}
+.logo{font:800 22px/1 "Shippori Mincho B1",serif;text-decoration:none;margin-right:auto;padding:8px 0}
+.logo b{color:var(--red)}
+.nav a.t{font-size:15px;text-decoration:none;color:var(--dim);padding:10px 2px;border-bottom:2px solid transparent}
+.nav a.t:hover,.nav a.t.on{color:var(--ink);border-color:var(--red)}
+h1,h2,h3{font-family:"Shippori Mincho B1",serif;font-weight:800;line-height:1.15;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3vw,34px)}
+h3{font-size:22px}
+.lead{color:var(--dim);max-width:40em;margin:14px 0 0}
+.draft{display:inline-block;font-size:13px;color:var(--bg);background:var(--paper);padding:2px 10px;margin-bottom:14px}
+.scene{position:relative;height:clamp(300px,40vw,460px);margin-top:22px;border:1px solid var(--line);background:linear-gradient(#141a2b,#0e1016 80%)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.tags{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;padding:0 6%;pointer-events:none}
+.tag{pointer-events:auto;justify-self:center;display:flex;flex-direction:column;align-items:center;text-decoration:none;transform-origin:top center;animation:sway 6s ease-in-out infinite}
+.tag:nth-child(2){animation-delay:-1.5s}.tag:nth-child(3){animation-delay:-3s}.tag:nth-child(4){animation-delay:-4.5s}
+.tag i{width:1px;background:#6d6a62;display:block}
+.tag span{writing-mode:vertical-rl;font:800 clamp(17px,2.2vw,24px)/1.1 "Shippori Mincho B1",serif;color:#1a1410;background:var(--paper);padding:16px 10px;border:2px solid #1a1410;outline:3px solid var(--paper);box-shadow:6px 8px 0 rgba(0,0,0,.45);letter-spacing:.12em}
+.tag:hover span,.tag:focus-visible span{background:var(--red);color:#fff;outline-color:var(--red)}
+.tag:focus-visible{outline:none}
+@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@media(prefers-reduced-motion:reduce){.tag{animation:none}}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:26px}
+.cat{display:block;text-decoration:none;background:var(--bg2);border:1px solid var(--line);padding:22px;min-height:180px;transition:border-color .2s}
+.cat:hover,.cat:focus-visible{border-color:var(--red);outline:none}
+.cat .k{font-size:13px;color:var(--red);font-weight:600}
+.cat p{color:var(--dim);font-size:15px;margin:8px 0 0}
+.cat .n{font-size:13px;color:var(--moss);margin-top:12px}
+.note{border-left:3px solid var(--red);padding:4px 0 4px 16px;color:var(--dim);max-width:48em;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14px;color:var(--dim);margin:14px 0 0}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border:1px solid;white-space:nowrap;margin-right:8px;vertical-align:2px}
+.st.ok{color:#9fc3a0;border-color:#4d6b4f}
+.st.un{color:#f0a08f;border-color:var(--red)}
+.st.lg{color:#c9b98f;border-color:#6e6448}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-top:20px}
+.bar input{font:16px "Noto Sans JP",sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);padding:10px 12px;width:min(100%,320px);min-height:44px}
+.bar input:focus{outline:2px solid var(--red);outline-offset:1px}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:20px}
+.item{background:var(--paper);color:#1a1410;padding:24px;position:relative;border:1px solid #cfc6b2}
+.item::before{content:"";position:absolute;top:12px;right:14px;width:14px;height:14px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px #b9ae96}
+.item .kind{font-size:13px;color:#8a3a26;font-weight:600}
+.item h3{margin:4px 0 6px;padding-right:24px}
+.item .sum{margin:0 0 14px;font-size:15.5px}
+.item ul{list-style:none;margin:0;padding:0;border-top:1px solid #cfc6b2}
+.item li{padding:9px 0;border-bottom:1px solid #ddd4c0;font-size:15px}
+.item .st.ok{color:#2f5a34;border-color:#2f5a34}
+.item .st.un{color:#a12a14;border-color:#a12a14}
+.item .st.lg{color:#6e5a20;border-color:#6e5a20}
+.item .src{font-size:13px;margin-top:12px;color:#5b5448}
+.item .src a{color:#5b5448}
+.item .q{margin-top:12px;font-size:14px;background:#e2d9c4;padding:8px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{font:14px "Noto Sans JP",sans-serif;color:var(--dim);background:transparent;border:1px solid var(--line);padding:8px 14px;min-height:40px;cursor:pointer}
+.chips button:hover{color:var(--ink)}
+.chips button[aria-pressed=true]{color:#fff;background:var(--red);border-color:var(--red)}
+.chips button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.item .tg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.item .tg span{font-size:13px;background:#ddd3bd;padding:1px 8px}
+.item .warn{font-size:14px;border:1px solid #a12a14;color:#7a1f0e;padding:8px 12px;margin:0 0 12px}
+.about h3{font-size:21px;margin:30px 0 8px}
+.about p,.about li{max-width:44em}
+.about ul{padding-left:1.2em;margin:0}
+.about li{margin:4px 0}
+.contact{border:1px solid var(--red);padding:10px 14px;display:inline-block}
+.vote{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;font-size:14px}
+.vote .vl{font-weight:600}
+.vote .avg{color:#5b5448}
+.vote .vb{display:flex;gap:4px}
+.vote button{width:36px;height:36px;border:1px solid #b9ae96;background:#f4efe3;color:#1a1410;font:600 15px "Noto Sans JP",sans-serif;cursor:pointer}
+.vote button:hover,.vote button[aria-pressed=true]{background:#a12a14;color:#fff;border-color:#a12a14}
+.vote button:disabled{opacity:.5;cursor:default}
+.empty{color:var(--dim);padding:30px 0}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+[hidden]{display:none!important}
+@media(max-width:600px){.tag span{padding:12px 7px;letter-spacing:.06em}.tags{padding:0 2%}.item{padding:20px 18px}}
+</style>
+<style>
+.prof{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:18px}
+@media(max-width:800px){.prof{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--bg2);border:1px solid var(--line);padding:20px 22px}
+.panel h3{font-size:19px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:12px;margin:18px 0 0}
+.stats div{border-top:2px solid var(--red);padding-top:6px}
+.stats b{display:block;font:800 26px/1.2 "Shippori Mincho B1",serif;white-space:nowrap}
+.stats span{font-size:13px;color:var(--dim)}
+.vids{list-style:none;margin:0;padding:0}
+.vids li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.vids li:last-child{border-bottom:0}
+.vids small{display:block;color:var(--dim);font-size:13px}
+.facts{list-style:none;margin:0;padding:0}
+.facts li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.grp{margin-top:34px}
+.grp h3{font-size:22px;display:flex;gap:10px;align-items:baseline}
+.grp h3 span{font:600 14px "Noto Sans JP",sans-serif;color:var(--dim)}
+.by{margin-top:12px;font-size:14px;background:#e2d9c4;padding:10px 12px}
+.by a{color:#5a1c0f;font-weight:600}
+.by small{display:block;color:#5b5448;font-size:13px}
+.cat .yt{font-size:13px;color:var(--dim);margin-top:10px}
+.cat .yt b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<header class="top"><nav class="nav" aria-label="サイト内">
+<a class="logo" href="#">怪談<b>図鑑</b></a>
+<a class="t" href="#" data-v="">YouTuber</a>
+<a class="t" href="#t-kaidan" data-v="t-kaidan">怪談</a>
+<a class="t" href="#t-legend" data-v="t-legend">都市伝説</a>
+<a class="t" href="#t-spot" data-v="t-spot">心霊スポット</a>
+<a class="t" href="#t-photo" data-v="t-photo">心霊写真・映像</a>
+<a class="t" href="#about" data-v="about">このサイトについて</a>
+</nav></header>
+
+<main>
+<section id="home" class="band"><div class="wrap">
+<span class="draft">試作版 ・ 掲載内容は確認中のものを含みます</span>
+<h1>心霊YouTuberが語った怖い話の標本棚</h1>
+<p class="lead">24組のホラー系YouTuberごとに、その人が動画で紹介した怪談、心霊スポット、心霊写真・映像、都市伝説をまとめています。どの項目にも紹介した動画へのリンクを付け、確かめられた事実と噂を分けて載せています。</p>
+<div class="scene">
+<svg id="night" aria-hidden="true"></svg>
+<div class="tags" id="tags"></div>
+</div>
+<div class="chips" id="gchips" style="margin-top:26px"></div>
+<div class="shelf" id="shelf"></div>
+<p class="note" style="margin-top:30px">この図鑑の約束: 動画や写真は転載せず、紹介文と公式動画へのリンクだけを載せます。実在の人物やチャンネルについては公開情報で確かめられたことだけを「確認済み」とし、噂や体験談は「言い伝え」、裏付けのない部分は「要確認」と明記します。</p>
+</div></section>
+
+<section id="yt" class="band" hidden><div class="wrap">
+<a href="#" style="font-size:14px;color:var(--dim)">← YouTuber一覧にもどる</a>
+<div class="kind" id="ytk" style="margin-top:14px;color:var(--red);font-size:14px;font-weight:600"></div>
+<h2 id="ytn" style="margin-top:4px"></h2>
+<p class="lead" id="yts"></p>
+<div class="stats" id="ytst"></div>
+<div class="prof">
+<div class="panel"><h3>確かめたこと</h3><ul class="facts" id="ytf"></ul><div style="font-size:13px;color:var(--dim);margin-top:10px" id="ytsrc"></div></div>
+<div class="panel"><h3>主な動画</h3><ul class="vids" id="ytv"></ul></div>
+</div>
+<div id="ytg"></div>
+</div></section>
+
+<section id="ty" class="band" hidden><div class="wrap">
+<a href="#" style="font-size:14px;color:var(--dim)">← YouTuber一覧にもどる</a>
+<h2 id="tyn" style="margin-top:14px"></h2>
+<p class="lead" id="tyd"></p>
+<div class="legend"><span><span class="st ok">確認済み</span>出典で確かめた事実</span><span><span class="st lg">言い伝え</span>伝承・噂・作中の話</span><span><span class="st un">要確認</span>まだ裏付けがない</span></div>
+<div class="bar"><span id="cn" style="color:var(--dim);font-size:14px"></span><label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)">この中を探す<input id="q" type="search" placeholder="名前やキーワード" autocomplete="off"></label></div>
+<div class="chips" id="chips"></div>
+<div class="items" id="items"></div>
+</div></section>
+<section id="about" class="band" hidden><div class="wrap" style="max-width:820px">
+<a href="#" style="font-size:14px;color:var(--dim)">← YouTuber一覧にもどる</a>
+<h2 style="margin-top:14px">このサイトについて</h2>
+<p class="lead">怪談図鑑は、ホラー系YouTuberが動画で紹介した怪談、心霊スポット、心霊写真・映像、都市伝説を、紹介した動画とともに整理して紹介するファンサイトです。各YouTuberや動画の権利者とは関係のない、個人による非公式のサイトです。</p>
+<div class="about">
+<h3>運営者</h3>
+<p id="op">怪談図鑑 編集部(仮)</p>
+<h3>掲載の方針</h3>
+<ul>
+<li>どの項目にも、紹介したYouTuberと紹介動画へのリンクを付けます。</li>
+<li>書かれていることは3つに分けて示します。出典で確かめた事実は「確認済み」、伝承や噂、動画の中の話は「言い伝え」、まだ裏付けがないことは「要確認」です。</li>
+<li>実話かどうかは断定せず、「〜とされる」「真偽不明」と書きます。</li>
+<li>登録者数などの数字には「約」と確認した日付を添えます。数字は変わるため、最新の値は各チャンネルでご確認ください。</li>
+</ul>
+<h3>動画・写真・文章の扱い</h3>
+<ul>
+<li>動画、写真、怪談の本文は転載しません。紹介文は運営者が自分の言葉で書き、元の動画へのリンクだけを載せます。</li>
+<li>心霊写真の画像は、権利者の許諾が確認できたものだけを載せます。いまは1枚も載せていません。</li>
+<li>出典は各項目の下に示しています。主な出典は各YouTubeチャンネルの動画と概要欄、百科事典、報道、出版社のページです。</li>
+</ul>
+<h3>心霊スポットについて</h3>
+<ul>
+<li>所在地は市区町村までにとどめ、番地や地図は載せません。</li>
+<li>私有地、立入禁止の場所、人が住んでいる可能性がある場所には、注意書きを付けるか、掲載を見送ります。</li>
+<li>このサイトは肝試しや探索をすすめるものではありません。無断で立ち入ると犯罪になる場合があります。近隣の方の迷惑になる訪問はやめてください。</li>
+</ul>
+<h3>怖さレベルの投票</h3>
+<ul>
+<li>各項目の「怖さレベル」は、読者の投票(1〜5)の平均です。票が3票に満たない項目は平均を表示しません。</li>
+<li>投票はブラウザごとに1項目1票で、あとから変更できます。名前やメールアドレスなどの個人情報は集めません。</li>
+</ul>
+<h3>実在の事件・事故について</h3>
+<ul>
+<li>事件や事故にまつわる話には「事件・事故に関わる」と表示します。</li>
+<li>被害に遭われた方の実名や、ご遺族が特定できる情報は載せません。事実関係は報道などの公開情報の範囲にとどめます。</li>
+<li>犯罪や性被害を題材にした刺激の強い回は、紹介動画にしません。</li>
+</ul>
+<h3>訂正・削除のご依頼</h3>
+<p>掲載内容の誤り、権利者やご本人からの削除のご依頼は、次の窓口で受け付けます。確認のうえ、すみやかに対応します。</p>
+<p class="contact" id="contact">メール: <a href="mailto:kaidanzukan.henshubu@gmail.com">kaidanzukan.henshubu@gmail.com</a><br><span style="font-size:14px;color:var(--dim)">件名に「訂正」または「削除依頼」と、対象の項目名を入れてお送りください。</span></p>
+<h3>免責事項</h3>
+<p>掲載内容は確認日時点の情報です。正確さには注意していますが、内容を保証するものではありません。このサイトの情報をもとにした行動によって生じた損害について、運営者は責任を負いかねます。</p>
+<p style="color:var(--dim);font-size:14px">最終確認日: 2026年12月8日</p>
+</div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+<span>怪談図鑑 試作版。情報の確認日: 2026年12月8日</span>
+<span><a href="#about">このサイトについて・訂正と削除のご依頼</a></span>
+</div></footer>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const OK='ok',UN='un',LG='lg';
+const TYPES=[
+{id:'kaidan',name:'怪談',desc:'YouTuberが動画で語った怪談や体験談。あらすじは結末を伏せた短い紹介です。'},
+{id:'legend',name:'都市伝説',desc:'YouTuberが取り上げた怪人・怪異の噂、ネット発の噂、場所にまつわる噂、UMAなど。広まった経緯と、確かめられない部分を分けています。'},
+{id:'spot',name:'心霊スポット',desc:'YouTuberが探索した場所。所在地は市区町村まで。私有地や立入禁止の場所には入らないでください。'},
+{id:'photo',name:'心霊写真・映像',desc:'YouTuberが動画で紹介・鑑定した心霊写真、動画、音声。画像は載せず、紹介した動画へのリンクにとどめます。'}
+];
+const V=(id)=>'https://www.youtube.com/watch?v='+id;
+const YT=[
+{id:'zozozo',group:'心霊スポット探索',name:'ゾゾゾ',kinds:['心霊スポット探索'],sum:'全国の心霊スポットや曰く付きの廃墟を探索するホラーエンタメ番組。探索後に恐怖度を「ゾゾゾポイント」で評価する。',
+ch:'https://www.youtube.com/@%E3%82%BE%E3%82%BE%E3%82%BE',subs:'約111万人',since:'2018年',vids:[['最恐の肝試しスポット！畑トンネルで怪現象続出スペシャル！','diAizu_iJw8','2018年7月']],
+facts:[[OK,'メインチャンネルは2018年6月2日に開始'],[OK,'メインパーソナリティは落合陽平、ディレクター・カメラ・編集は皆口大地'],[OK,'動画の冒頭で「探索や肝試しを推奨していない」「不法侵入は犯罪」と注意している'],[OK,'メンバーは本業を持つ社会人で、投稿は数か月に1本ほど']],
+src:[['Wikipedia「ゾゾゾ」','https://ja.wikipedia.org/wiki/%E3%82%BE%E3%82%BE%E3%82%BE']]},
+{id:'shimada',group:'怪談語り',name:'島田秀平のお怪談巡り',kinds:['怪談語り・朗読','心霊写真鑑定'],sum:'手相占いで知られるお笑いタレント島田秀平さんのチャンネル。毎晩ゲストを招いて怪談を語り合い、視聴者が送った心霊写真の鑑定も行う。',
+ch:'https://www.youtube.com/@shimadaokaidan',subs:'約101万人',since:'2019年',
+facts:[[OK,'2019年に開設'],[OK,'島田秀平さんはホリプロコム所属。元「号泣」のツッコミ'],[OK,'概要欄で視聴者から怪談や心霊写真を募集している'],[OK,'都市ボーイズのはやせやすひろさん、岸本誠さんがゲスト出演している']],
+src:[['Wikipedia「島田秀平」','https://ja.wikipedia.org/wiki/%E5%B3%B6%E7%94%B0%E7%A7%80%E5%B9%B3']]},
+{id:'toshiboys',group:'都市伝説・オカルト',name:'都市ボーイズ',kinds:['オカルト考察・解説','怪談語り・朗読'],sum:'放送作家の岸本誠さんと、はやせやすひろ(早瀬康広)さんによる怪奇ユニット。都市伝説や怪談、オカルトをトークで紹介する。',
+ch:'https://www.youtube.com/@user-toshiboys',subs:'約41.3万人',since:'2015年',
+facts:[[OK,'2015年5月14日に結成。二人は放送作家養成所の同期'],[OK,'YouTubeチャンネルは2015年開設'],[OK,'はやせさんは2022年の「呪物-1グランプリ」で優勝'],[OK,'共著に『怖い村の話』(2021年)など']],
+src:[['Wikipedia「都市ボーイズ」','https://ja.wikipedia.org/wiki/%E9%83%BD%E5%B8%82%E3%83%9C%E3%83%BC%E3%82%A4%E3%82%BA']]},
+{id:'nanafushigi',group:'怪談語り',name:'ナナフシギ',kinds:['怪談語り・朗読','心霊スポット探索'],sum:'大赤見ノヴさんと吉田猛々さんのコンビによるチャンネル。怪談語りのほか、心霊スポットの検証や心霊写真の鑑定も行う。',
+ch:'https://www.youtube.com/@nanafushigi',subs:'約56.5万人',since:'2020年',
+facts:[[OK,'メンバーは大赤見ノヴ、吉田猛々'],[OK,'2020年4月から心霊系YouTuberとして活動'],[OK,'2021年にセカンドチャンネル(現「フシギミステリー倶楽部」)を開設'],[OK,'著書に『列島怪談』(2022年)、『5分怪談』(2024年)']],
+src:[['Wikipedia「ナナフシギ」','https://ja.wikipedia.org/wiki/%E3%83%8A%E3%83%8A%E3%83%95%E3%82%B7%E3%82%AE']]},
+{id:"channelkyofu",name:"Channel恐怖",group:"怪談語り",kinds:["怪談語り・朗読"],sum:"複数の怪談師による実話怪談を配信する怪談専門チャンネル。長時間のつめあわせ動画が多い。",ch:"https://www.youtube.com/@channel_kyofu",subs:"約16.9万人",since:'',vids:[["【実話怪談25話】夜馬裕◆大全集(1)", "cfwnGf72VAU", "2023年9月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@channel_kyofu"]]},
+{id:"amiyakai",name:"ぁみの怪談夜会",group:"怪談語り",kinds:["怪談語り・朗読"],sum:"怪談師ありがとうぁみさんのチャンネル。ゲストの怪談師を招いて怪談を語る。",ch:"https://www.youtube.com/@kaidanamigo",subs:"約19万人",since:'',vids:[["【夜馬裕 長編超大作!!】我が子が喰われる… 残酷な因習", "BqwbXh1P1bo", "2026年7月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"], ["ok", "概要欄で、以前の「怪談ぁみ語」の動画は別チャンネル「怪談ぁみ語Legacy」で公開すると案内している"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@kaidanamigo"]]},
+{id:"shirotani",name:"城谷の世界城谷怪談",group:"怪談語り",kinds:["怪談語り・朗読"],sum:"怪談師・城谷歩さんの一人語り。「第○夜」の連番で怪談を配信している。",ch:"https://www.youtube.com/channel/UCeMDZESx89-VOns4xujHlSQ",subs:"約12.6万人",since:'',vids:[["第361夜「結界を出るな」", "ExTyUmiJegc", "2026年11月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"], ["ok", "「第○夜」の連番は第363夜まで続いている(2026年12月時点)。代表動画には最近の回を載せている"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/channel/UCeMDZESx89-VOns4xujHlSQ"]]},
+{id:"occultuniv",name:"オカルトエンタメ大学",group:"怪談語り",kinds:["怪談語り・朗読", "オカルト考察・解説"],sum:"怪談、村の風習、異界駅、都市伝説などを、語り手が「授業」の形で語るチャンネル。",ch:"https://www.youtube.com/@%E3%82%AA%E3%82%AB%E3%83%AB%E3%83%88%E3%82%A8%E3%83%B3%E3%82%BF%E3%83%A1%E5%A4%A7%E5%AD%A6",subs:"約28万人",since:'',vids:[["伝説の実話怪談『山の牧場』の全貌を中山市朗先生が語ります。", "biHZvbuhjII", "2021年7月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@%E3%82%AA%E3%82%AB%E3%83%AB%E3%83%88%E3%82%A8%E3%83%B3%E3%82%BF%E3%83%A1%E5%A4%A7%E5%AD%A6"]]},
+{id:"aboutgirls",name:"アバウトガールズch",group:"怪談語り",kinds:["怪談語り・朗読"],sum:"オネエ2人組のバラエティチャンネル。実際に体験した怖い話を語る回が人気。",ch:"https://www.youtube.com/@aboutxxxgirls",subs:"約7.53万人",since:'',vids:[["【怖すぎてヤバイ話】オネエ２人の体験した本当にあった怖い話", "9HYMFcG1u80", "2019年4月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@aboutxxxgirls"]]},
+{id:"yagami",name:"やがみ【2chスレ解説】",group:"ネット怪談・朗読",kinds:["ネット怪談の解説"],sum:"2ちゃんねるの怖い話や伝説のスレッドを動画で紹介する。概要欄に「5ch使用許諾申請済み」と書かれている。",ch:"https://www.youtube.com/@yagami2ch",subs:"約96.1万人",since:'',vids:[["99%以上の人がトラウマになる2chの怖すぎる話「危険な好奇心」", "TeKopDuMx5k", "2022年1月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@yagami2ch"]]},
+{id:"gomadango",name:"ごまだんごの怪奇なチャンネル",group:"ネット怪談・朗読",kinds:["怪談語り・朗読"],sum:"投稿や取材をもとにした怖い話の朗読と、世界の恐怖映像の紹介をするチャンネル。",ch:"https://www.youtube.com/@gomadango",subs:"約55.5万人",since:'',vids:[["心霊スポットにまつわる怖い話 超まとめ 厳選50話", "KCnJX0057Yc", "2025年7月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@gomadango"]]},
+{id:"mtv",name:"【恐怖の心霊検証】Mtv",group:"心霊スポット探索",kinds:["心霊スポット探索"],sum:"心霊スポットや「呪われた家」を検証するチャンネル。霊能者と共演する回もある。",ch:"https://www.youtube.com/@Mtv-official",subs:"約30.1万人",since:'',vids:[["本物の呪われた一軒家【全貌編】", "7zazlJk0i_Y", "2021年5月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@Mtv-official"]]},
+{id:"torihada",name:"トリハダ",group:"心霊スポット探索",kinds:["心霊スポット探索"],sum:"全国の心霊スポットに突撃する3人組。降霊術などにも挑戦している。",ch:"https://www.youtube.com/@torihada-horror",subs:"約12.9万人",since:'',vids:[["【心霊】こんな事ありえるの？ まさかの展開に一同驚愕... このスポットマジで危険", "IfvFeXHFedk", "2025年11月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@torihada-horror"]]},
+{id:"kochihora",name:"こちホラ",group:"心霊スポット探索",kinds:["心霊スポット探索"],sum:"心霊スポットや「闇スポット」に出張するホラーエンタメチャンネル。",ch:"https://www.youtube.com/@kochihora",subs:"約10.6万人",since:'',vids:[["無人集落のカセットテープが鳴り響く…テープから聞こえる歌", "i2mH9vaQH_4", "2025年4月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@kochihora"]]},
+{id:"kaikinoma",name:"【怪奇ノ間】不動貞尊",group:"心霊スポット探索",kinds:["心霊スポット探索"],sum:"霊話師の不動貞尊さんが、兵庫県を中心に心霊スポットを霊的な視点で検証する。",ch:"https://www.youtube.com/@kaikinoma",subs:"約6.58万人",since:'',vids:[["霊話師が初めて恐怖した『旧天神トンネル』兵庫 多可", "o-fMx6CJDyU", "2021年3月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@kaikinoma"]]},
+{id:"trauma",name:"トラウマチャンネル",group:"心霊スポット探索",kinds:["心霊スポット探索"],sum:"男女2人による調査ドキュメンタリー。廃村や廃墟などを訪れて検証する。",ch:"https://www.youtube.com/@toraumachannel",subs:"約4.16万人",since:'',vids:[["【最恐廃村】異常な動画が撮れてしまった…廃村に誰かいる！【水越集落】", "FCx6o2ia0bQ", "2026年11月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@toraumachannel"]]},
+{id:"gotandoku",name:"GOの単独潜入",group:"心霊スポット探索",kinds:["心霊スポット探索"],sum:"心霊スポットや廃墟に一人で潜入するチャンネル。",ch:"https://www.youtube.com/@GO_tandoku_sennyu",subs:"約3.8万人",since:'',vids:[["静岡県に現存する稲取廃隔離病棟に単独潜入！", "lcaPYnA1Ios", "2023年7月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@GO_tandoku_sennyu"]]},
+{id:"iizukayui",name:"ギャル霊媒師⭐︎飯塚唯チャンネル",group:"霊能者・鑑定",kinds:["霊能者・除霊"],sum:"霊媒師の飯塚唯さんが、心霊現象が起きる家やスポットを調査し、除霊を行う。",ch:"https://www.youtube.com/@iizukayui",subs:"約75.8万人",since:'',vids:[["【心霊】13体以上の悪霊とオーブが飛ぶ家で霊の親玉にブチギレる", "AczwR6TYcwk", "2023年6月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@iizukayui"]]},
+{id:"hayatomo",name:"シークエンスはやともチャンネル",group:"霊能者・鑑定",kinds:["霊能者・除霊", "怪談語り・朗読"],sum:"霊感のある吉本芸人・シークエンスはやともさんの心霊トーク。占いや恋愛など心霊以外の回も多い。",ch:"https://www.youtube.com/@mierumon",subs:"約53.3万人",since:'',vids:[["とある番組でとうとう世界最強の霊能力者を見つけてしまいました", "9qCXYrHLv8g", "2023年8月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@mierumon"]]},
+{id:"shimoyoshiko",name:"下ヨシ子心霊研究所",group:"霊能者・鑑定",kinds:["霊能者・除霊"],sum:"霊能者・下ヨシ子さんの公式チャンネル。体験談、浄霊、死後の世界の話をする。",ch:"https://www.youtube.com/@%E4%B8%8B%E3%83%A8%E3%82%B7%E5%AD%90%E5%BF%83%E9%9C%8A%E7%A0%94%E7%A9%B6%E6%89%80",subs:"約14.1万人",since:'',vids:[["【緊急浄霊SP!】ついに霊の正体が明らかに!? -後編-", "l55ioNaQ-Tk", "2022年4月"]],memo:"",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"], ["ok", "「下ヨシ子心霊写真鑑定」というシリーズで、視聴者の心霊写真を鑑定している"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@%E4%B8%8B%E3%83%A8%E3%82%B7%E5%AD%90%E5%BF%83%E9%9C%8A%E7%A0%94%E7%A9%B6%E6%89%80"]]},
+{id:"takkutv",name:"たっくーTVれいでぃお",group:"都市伝説・オカルト",kinds:["オカルト考察・解説", "怪談語り・朗読"],sum:"ラジオ形式で、ネットの話題、都市伝説、怖い話などを語る。",ch:"https://www.youtube.com/@takkutv",subs:"約331万人",since:'',vids:[["ひたすらにゾッとする怪談を語る”夏のホラーナイトSP”#2", "leAyvFvkIfk", "2026年8月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"], ["ok", "この回にはナナフシギの吉田猛々さん、シークエンスはやともさんがゲスト出演"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@takkutv"]]},
+{id:"naokiman",name:"Naokiman Show",group:"都市伝説・オカルト",kinds:["オカルト考察・解説"],sum:"ミステリー、陰謀論、都市伝説、宇宙の話などを紹介する。",ch:"https://www.youtube.com/@naokimanshow-naokiman",subs:"約254万人",since:'',vids:[["ナオキマンの知らない世界『都市伝説スペシャル番外編！』", "jgXnOt7PO8s", "2023年10月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@naokimanshow-naokiman"]]},
+{id:"koyakky",name:"コヤッキースタジオ",group:"都市伝説・オカルト",kinds:["オカルト考察・解説"],sum:"都市伝説やミステリーを紹介する。ほかの語り手とのコラボ企画も多い。",ch:"https://www.youtube.com/@koyakky-st",subs:"約168万人",since:'',vids:[["【総集編】大人気の都市伝説10選！", "mJfmKJaq_uI", "2023年7月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@koyakky-st"]]},
+{id:"yabaiteikoku",name:"角由紀子のヤバイ帝国",group:"都市伝説・オカルト",kinds:["オカルト考察・解説", "心霊スポット探索"],sum:"元TOCANA編集長の角由紀子さんらによる、オカルトや心霊のレポート。",ch:"https://www.youtube.com/@yabaiteikoku",subs:"約53.3万人",since:'',vids:[["史上最高の心霊映像！ガチで幽霊出現！都内最恐スポットで恐怖10連発超え！", "t4wsM-Z9ZAE", "2022年6月"]],memo:"この図鑑では、このチャンネルの心霊の回だけを紹介しています。",facts:[["ok", "活動スタイルは概要欄の自己紹介と動画から判断"]],src:[["YouTubeチャンネルページ(2026年12月8日確認)","https://www.youtube.com/@yabaiteikoku"]]}
+];
+const ITEMS=[
+{type:'photo',kind:'写真',id:'hayatomo-takku-shashin',name:'霊が見える人が選んだ最も怖い心霊写真',tags:['地域不明','真偽不明'],sum:'霊が見える芸人・シークエンスはやともさんが「霊能者が見たら発狂してしまう」として選んだ心霊写真を、たっくーさんとのコラボで公開した回。',
+facts:[[OK,'同じ日に両方のチャンネルでコラボ動画が公開された'],[OK,'たっくーTVの回は、写真をはやともさんの動画から紹介する形をとっている'],[UN,'写真の撮影地・撮影時期と、何が写っているとされるか'],[UN,'光の反射など、別の説明ができるかどうか']],
+src:[['YouTube「シークエンスはやともチャンネル」動画',V('TsCmGtxGJrQ')]],
+by:[['hayatomo','《目が合ったら最後：たっくーtvコラボ》霊能者がみたら発狂してしまう最恐の心霊写真を公開','TsCmGtxGJrQ','2022年12月'],['takkutv','霊が見える人が選ぶ最も怖い心霊写真がトラウマ確定だった','Du1XCtNoj-E','2022年12月']]},
+{type:'photo',kind:'写真',id:'shimo-shugo-shashin',name:'集合写真に写り込む不自然な手',tags:['地域不明','真偽不明'],sum:'集合写真に、誰のものか分からない不自然な手が写り込んでいるとされる一枚を、霊能者の下ヨシ子さんが鑑定した回。',
+facts:[[OK,'「下ヨシ子心霊写真鑑定」シリーズの1本'],[LG,'写っている手は誰のものでもない、という話'],[UN,'写真の撮影地・撮影時期'],[UN,'写り方について別の説明ができるかどうか']],
+src:[['YouTube「下ヨシ子心霊研究所」動画',V('1gR7b6mNOKY')]],
+by:[['shimoyoshiko','【下ヨシ子心霊写真鑑定】集合写真に写り込む不自然な手','1gR7b6mNOKY','2026年11月']]},
+{type:'kaidan',kind:'実話怪談',id:'yama-no-bokujo',name:'山の牧場',tags:['地域不明','平成','実話とされる'],sum:'怪異蒐集家の中山市朗さんが「伝説の実話怪談」として語る話。山の中にある、ある牧場をめぐる出来事とされる。',
+facts:[[OK,'オカルトエンタメ大学の授業で、中山市朗さん本人が全貌を語った'],[OK,'動画の概要欄で、否定的・懐疑的なコメントへの返答動画も案内している'],[OK,'怪談集『新耳袋 第四夜』(2003年)に収録されている'],[UN,'誰の体験か、舞台の地域と時期']],
+src:[['YouTube「オカルトエンタメ大学」動画',V('biHZvbuhjII')],['KADOKAWA「新耳袋 第四夜」','https://www.kadokawa.co.jp/product/200106000700/']],
+by:[['occultuniv','伝説の実話怪談『山の牧場』の全貌を中山市朗先生が語ります。','biHZvbuhjII','2021年7月']]},
+{type:'kaidan',kind:'実話怪談',id:'kekkai-wo-deruna',name:'結界を出るな',tags:['地域不明','実話とされる'],sum:'小学生だったホシノさんは、祖父が神主を務める神社の境内で開かれた花見の会に参加していた。夕暮れが迫り、会がお開きになろうとしたとき……。',
+facts:[[OK,'城谷歩さんの「第361夜」として語られた長尺の怪談'],[LG,'楽しかった花見の宴が恐怖に変わったという体験談'],[UN,'舞台となった神社と地域']],
+src:[['YouTube「城谷の世界城谷怪談」動画',V('ExTyUmiJegc')]],
+by:[['shirotani','第361夜「結界を出るな」','ExTyUmiJegc','2026年11月']]},
+{type:'kaidan',kind:'ネット怪談',id:'kiken-na-kokishin',name:'危険な好奇心',tags:['地域不明','平成','真偽不明'],sum:'小学生のころ、学校の裏山に秘密基地を造っていたスレ主。ある日見かけた一人の女をきっかけに、事態は急変する。2ちゃんねるでも特に有名な怖い話の一つ。',
+facts:[[OK,'元スレは「死ぬ程洒落にならない怖い話を集めてみない?」126・127など(動画概要欄による)'],[LG,'スレ主の体験談として書き込まれた話'],[UN,'最初に書き込まれた年']],
+src:[['YouTube「やがみ【2chスレ解説】」動画',V('TeKopDuMx5k')]],
+by:[['yagami','99%以上の人がトラウマになる2chの怖すぎる話「危険な好奇心」','TeKopDuMx5k','2022年1月']]},
+{type:'spot',kind:'廃墟・廃病院',id:'inatori-kakuri',name:'稲取の廃隔離病舎',tags:['静岡県','明治〜昭和','真偽不明'],sum:'伊豆半島の森の中に残る、木造の旧隔離病舎。「稲取廃隔離病棟」の名で心霊スポットとして知られる。',
+warn:'廃墟で建物の傷みが激しく危険です。無断での立ち入りはできません。',
+facts:[[OK,'静岡県賀茂郡東伊豆町にある'],[OK,'天然痘の患者を隔離するための施設で、1958年から1982年まで使われたとされる'],[LG,'人の気配がついてくる、といった噂'],[UN,'土地と建物の現在の管理者']],
+src:[['廃墟サイト haikyo.org「東伊豆町隔離病舎」','https://ja.haikyo.org/higashiizu-machi-kakuri-byousha']],
+by:[['gotandoku','「ついてくる気配...」静岡県に現存する稲取廃隔離病棟に単独潜入！','lcaPYnA1Ios','2023年7月']]},
+{type:'spot',kind:'トンネル・橋・峠',id:'kyu-tenjin-tunnel',name:'旧天神トンネル',tags:['兵庫県','真偽不明'],sum:'兵庫県多可町の県道の旧道にある古いトンネル(天神隧道)。霊話師の不動貞尊さんが「初めて恐怖した」と語り、のちに再検証もした場所。',
+warn:'封鎖されているという情報があります。旧道は荒れていて危険なため、立ち入らないでください。',
+facts:[[OK,'兵庫県多可町中区、県道八千代中線の旧道にある(複数の探訪動画による)'],[OK,'怪奇ノ間で検証され、のちに「再検証」の回も公開された'],[UN,'竣工年と、現在の封鎖の状況'],[UN,'伝わっている噂の内容']],
+src:[['YouTube「【怪奇ノ間】不動貞尊」動画',V('o-fMx6CJDyU')]],
+by:[['kaikinoma','霊話師が初めて恐怖した『旧天神トンネル』兵庫 多可','o-fMx6CJDyU','2021年3月'],['kaikinoma','恐怖スポットNo.1に選ばれた『旧天神トンネル』兵庫 多可(再検証)','Rw7i3uHnXa4','2022年3月']]},
+{type:'spot',kind:'その他の場所',id:'mizukoshi',name:'水越集落',tags:['所在地確認中','真偽不明'],sum:'トラウマチャンネルが「最恐廃村」として調査した集落。撮影中に誰かいる気配が記録されたとされる。',
+warn:'所在地と立ち入りの可否を確認中です。廃村は私有地であることが多いので、無断で入らないでください。',
+facts:[[OK,'トラウマチャンネルが廃村として調査した'],[UN,'所在地(愛媛県とする探訪動画があるが未確認)と、無人になった時期'],[LG,'廃村に人がいるような映像が撮れたという話']],
+src:[['YouTube「トラウマチャンネル」動画',V('FCx6o2ia0bQ')]],
+by:[['trauma','【最恐廃村】異常な動画が撮れてしまった…廃村に誰かいる！【水越集落】','FCx6o2ia0bQ','2026年11月']]},
+{type:'photo',kind:'動画',id:'sancha-eizo',name:'三軒茶屋の雑居ビルの心霊映像',tags:['東京都','令和','真偽不明'],sum:'東京都世田谷区三軒茶屋の雑居ビルで撮影された映像。天井から手が出る、声が聞こえるなどの現象が映ったとされる。',
+facts:[[OK,'この場所を舞台にした映画『三茶のポルターガイスト』が2023年3月に公開'],[OK,'続編『新・三茶のポルターガイスト』が2024年に公開'],[LG,'天井から手が出る、鈴の音や声が聞こえるといった現象'],[UN,'光や音について別の説明ができるかどうか']],
+src:[['映画.com「三茶のポルターガイスト」','https://eiga.com/movie/98697/']],
+by:[['yabaiteikoku','史上最高の心霊映像！ガチで幽霊出現！都内最恐スポットで恐怖10連発超え！','t4wsM-Z9ZAE','2022年6月']]},
+{type:'spot',kind:'廃墟・廃病院',id:'take-shuraku',name:'岳集落',tags:['埼玉県','真偽不明'],sum:'埼玉県秩父地方の山中にある廃村。ホラーゲーム『SIREN』の舞台「羽生蛇村」のモデルとされ、心霊スポットとしても知られる。',
+warn:'山道の先にある廃村で、熊出没注意の看板もあります。私有地かどうかと立ち入りの可否は確認中です。',
+facts:[[OK,'ホラーゲーム『SIREN』の「羽生蛇村」のモデルとされる'],[OK,'ダム湖沿いの道から細い山道を登った先にある'],[UN,'所在の市町村と、無人になった時期'],[LG,'心霊現象が起きるという噂']],
+src:[['文春オンライン(2024年11月30日)','https://bunshun.jp/articles/-/74994']],
+by:[['zozozo','SIREN(サイレン)羽生蛇村の岳集落・廃村に潜入スペシャル！(前編・ファーストシーズン第5回)','BfU1UjlFaD4','2018年8月27日'],['nanafushigi','「岳集落」で徹底検証したら史上最多の心霊現象を検知して大パニック','bf_BlX0O76M','2025年1月7日']]},
+{type:'spot',kind:'トンネル・橋・峠',id:'kyu-isegami-tunnel',name:'旧伊勢神トンネル(伊世賀美隧道)',tags:['愛知県','明治〜昭和','真偽不明'],sum:'愛知県豊田市の伊勢神峠にある明治時代のトンネル。東海地方屈指の心霊スポットと言われることがある。',
+warn:'狭く、車のすれ違いができないトンネルです。通行する場合は対向車に注意し、夜間の肝試しは控えてください。',
+facts:[[OK,'1897年(明治30年)竣工、全長308メートル'],[OK,'2000年に国の登録有形文化財に登録'],[LG,'人柱や女性のすすり泣き、伊勢湾台風で亡くなった母子などの噂'],[OK,'豊田市文化財課の調べでは、トンネル内や付近で死者が出た記録はないとされる']],
+src:[['Wikipedia「伊世賀美隧道」','https://ja.wikipedia.org/wiki/%E4%BC%8A%E4%B8%96%E8%B3%80%E7%BE%8E%E9%9A%A7%E9%81%93']],
+by:[['zozozo','東海地方最恐スポット！旧伊勢神トンネルに恐怖の突撃レポート！(ゾゾゾの裏面)','IpjaVZD5f_o','2025年10月10日']]},
+{type:'legend',kind:'場所にまつわる噂',id:'sugisawa-mura',name:'杉沢村伝説',tags:['青森県','明治〜昭和','真偽不明','事件・事故に関わる'],sum:'青森県の山中に、ある事件のあと地図から消された村がある、という伝説。廃墟がいまも残るとされる。',
+facts:[[OK,'インターネットで話題になり、2000年8月のテレビ特番で取り上げられて全国に広まった'],[LG,'村は地図や公式文書から消され、廃墟だけが残るという話'],[OK,'伝説の由来には諸説あり、定まっていない(この図鑑では事件の詳細は扱いません)']],
+src:[['Wikipedia「杉沢村伝説」','https://ja.wikipedia.org/wiki/%E6%9D%89%E6%B2%A2%E6%9D%91%E4%BC%9D%E8%AA%AC']],
+by:[['zozozo','地図から消えた最恐心霊スポット！杉沢村伝説に迫る！(ゾゾゾの裏面)','eXzG3Rk5wHU','2025年1月1日'],['koyakky','地図から消された村「杉沢村」に隠された真実。伝説の村は本当に実在していた。','xAQLqFfxn3U','2022年6月']]},
+{type:'legend',kind:'怪人・怪異の噂',id:'kuchisake-onna',name:'口裂け女',tags:['岐阜県','明治〜昭和','真偽不明'],sum:'マスクをした女性が「私、きれい?」と尋ね、マスクを外すと口が耳まで裂けている。',
+facts:[[OK,'1979年の春から夏にかけて、子どもたちの口コミで全国に広まった'],[OK,'1978年12月ごろ岐阜県で始まったとする説が有力'],[LG,'「ポマード」と三回言うと逃げられる、などの対処法']],
+src:[['Wikipedia「口裂け女」','https://ja.wikipedia.org/wiki/%E5%8F%A3%E8%A3%82%E3%81%91%E5%A5%B3']],
+by:[['toshiboys','超有名都市伝説『口裂け女』を改めて解剖！(都市伝説ミュージアム#1)','JCFTwejUi9E','2020年4月12日']]},
+{type:'photo',kind:'写真',id:'nanafushigi-shashin9',name:'スタジオで霊視鑑定した心霊写真9枚',tags:['地域不明','真偽不明'],sum:'パシンペロンはやぶささんが、ナナフシギのスタジオで心霊写真9枚を霊視鑑定した回。',
+facts:[[OK,'ナナフシギの動画で、パシンペロンはやぶささんが鑑定した'],[UN,'写真の撮影地・撮影時期と、何が写っているとされるか'],[UN,'光の反射など、別の説明ができるかどうか']],
+src:[['YouTube「ナナフシギ【公式】」動画',V('ax2wOrYWEyM')]],
+by:[['nanafushigi','パシンペロンはやぶさが最恐心霊写真をスタジオで霊視鑑定！9連発','ax2wOrYWEyM','2026年7月4日']]},
+{type:'spot',kind:'トンネル・橋・峠',id:'kyu-inunaki-tunnel',name:'旧犬鳴トンネル',tags:['福岡県','明治〜昭和','真偽不明'],sum:'福岡県の犬鳴峠にある、閉鎖された旧道のトンネル。「犬鳴村」の伝説とともに心霊スポットとして語られてきた。',
+warn:'旧トンネルと旧道は閉鎖され、立入禁止です。監視カメラがあり、無断で入ると通報の対象になります。崩落の危険もあります。',
+facts:[[OK,'福岡県糟屋郡久山町と宮若市の間、犬鳴峠の旧道にある'],[OK,'1949年に開通。1975年に新犬鳴トンネルができ、役目を譲った'],[OK,'入口はコンクリートブロックでふさがれ、旧道は柵で封鎖されている'],[LG,'地図に載らない「犬鳴村」がこの先にある、という伝説']],
+src:[['Wikipedia「犬鳴峠」','https://ja.wikipedia.org/wiki/%E7%8A%AC%E9%B3%B4%E5%B3%A0']],
+by:[['zozozo','犬鳴峠スペシャル(セカンドシーズン第1回)','jwMqVpzpjA8','2020年1月1日'],['takkutv','【犬鳴村】日本一危険な立ち入り禁止区域の真相','LIwlTqEARYU','2018年3月']]},
+{type:'legend',kind:'ネット発の噂',id:'kisaragi-eki',name:'きさらぎ駅',tags:['地域不明','平成','真偽不明'],sum:'深夜の電車で、実在しない「きさらぎ駅」に着いてしまった人が掲示板に実況を書き込んだ話。',
+facts:[[OK,'2004年1月、2ちゃんねるのオカルト超常現象板で書き込まれた'],[OK,'投稿者の名前は「はすみ(葉純)」'],[OK,'2022年に映画『きさらぎ駅』が公開'],[LG,'舞台は静岡県だ、という読み方。都市ボーイズの動画でも取り上げられている'],[UN,'舞台となった路線や地域']],
+src:[['Wikipedia「きさらぎ駅」','https://ja.wikipedia.org/wiki/%E3%81%8D%E3%81%95%E3%82%89%E3%81%8E%E9%A7%85']],
+by:[['toshiboys','存在しない幻の駅『きさらぎ駅』の続きがあった！?(都市伝説ミュージアム#25)','uHyLUooieno','2020年7月6日'],['toshiboys','【異世界を撮影】きさらぎ駅に酷似した体験談(都市ボーイズチャンネル#595)','Tv_jlzbpO8w','2025年6月5日'],['koyakky','電車に乗る時、気をつけろ！きさらぎ駅で降りた話が怖すぎる','j5g-V1UYQ1c','2021年9月']]},
+{type:'kaidan',kind:'実話怪談',id:'haikyo-himitsukichi',name:'廃墟の秘密基地',tags:['地域不明','真偽不明'],sum:'学生時代に廃墟を秘密基地にしていたころの体験として語られた怖い話。',
+facts:[[OK,'都市ボーイズミュージアム#562で語られた'],[UN,'あらすじの詳しい内容(動画タイトルからの紹介のみ。視聴して確認中)'],[UN,'語り手と舞台の地域']],
+src:[['YouTube「都市ボーイズ」動画',V('f83D80WdVLE')]],
+by:[['toshiboys','【学生時代に体験した怖い話】廃墟の秘密基地','f83D80WdVLE','2026年8月16日']]},
+{type:'photo',kind:'写真',id:'shimada-shashin-kantei',name:'視聴者投稿の心霊写真と不思議な音声',tags:['地域不明','真偽不明'],sum:'視聴者から届いた心霊写真と不思議な音声を、パシンペロンはやぶささんが鑑定した回。',
+facts:[[OK,'島田秀平のお怪談巡りで、パシンペロンはやぶささんが鑑定した'],[UN,'写真の撮影地・撮影時期と、何が写っているとされるか'],[UN,'光の反射など、別の説明ができるかどうか']],
+src:[['YouTube「島田秀平のお怪談巡り」動画',V('jyMcvfGZLMo')]],
+by:[['shimada','心霊写真鑑定【パシンペロンはやぶさ】心霊写真と不思議な音声を徹底鑑定','jyMcvfGZLMo','2024年11月29日']]}
+];
+const COLLAB=[['shimada','toshiboys','超SSS級【都市ボーイズはやせ】衝撃のラストに鳥肌','tT3FnIf6Dmc','2026年8月12日']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LBL={ok:'確認済み',un:'要確認',lg:'言い伝え'};
+const $=id=>document.getElementById(id);
+const ytOf=id=>YT.find(y=>y.id===id);
+const tyOf=id=>TYPES.find(t=>t.id===id);
+const itemsOf=y=>ITEMS.filter(x=>x.by.some(b=>b[0]===y));
+const card=(x,showBy)=>`<article class="item"><div class="kind">${esc(tyOf(x.type).name)} ・ ${esc(x.kind)}</div><h3>${esc(x.name)}</h3><div class="tg">${x.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div><p class="sum">${esc(x.sum)}</p>${x.warn?`<p class="warn">立ち入りの注意: ${esc(x.warn)}</p>`:''}<div class="vote" data-id="${x.id}"><span class="vl">怖さレベル</span><span class="avg">集計中…</span><span class="vb">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="怖さ${n}">${n}</button>`).join('')}</span></div><ul>${x.facts.map(f=>`<li><span class="st ${f[0]}">${LBL[f[0]]}</span>${esc(f[1])}</li>`).join('')}</ul>${showBy?`<div class="by">紹介したYouTuber${x.by.map(b=>`<small><a href="#${b[0]}">${esc(ytOf(b[0]).name)}</a> 「<a href="${V(b[2])}" target="_blank" rel="noopener">${esc(b[1])}</a>」${esc(b[3])}公開</small>`).join('')}</div>`:`<div class="by">紹介した動画${x.by.map(b=>`<small>「<a href="${V(b[2])}" target="_blank" rel="noopener">${esc(b[1])}</a>」${esc(b[3])}公開</small>`).join('')}</div>`}<div class="src">出典: ${x.src.map(s=>`<a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>`).join('、')}</div></article>`;
+
+$('tags').innerHTML=YT.slice(0,6).map((y,i)=>`<a class="tag" href="#${y.id}"><i style="height:${[80,130,100,150][i%4]}px"></i><span>${esc(y.name.length>7?y.name.slice(0,6)+'…':y.name)}</span></a>`).join('');
+$('tags').style.gridTemplateColumns=`repeat(${Math.min(6,YT.length)},minmax(0,1fr))`;
+let grp='';
+const GROUPS=[...new Set(YT.map(y=>y.group))];
+const renderShelf=()=>{$('gchips').innerHTML=[['','すべて('+YT.length+')'],...GROUPS.map(g=>[g,g+'('+YT.filter(y=>y.group===g).length+')'])].map(k=>`<button type="button" data-g="${esc(k[0])}" aria-pressed="${k[0]===grp}">${esc(k[1])}</button>`).join('');
+$('shelf').innerHTML=YT.filter(y=>!grp||y.group===grp).map(y=>{const it=itemsOf(y.id);const cnt=TYPES.map(t=>[t.name,it.filter(x=>x.type===t.id).length]).filter(c=>c[1]);return `<a class="cat" href="#${y.id}"><div class="k">${esc(y.kinds.join('・'))}</div><h3>${esc(y.name)}</h3><p>${esc(y.sum)}</p><div class="yt">${cnt.length?cnt.map(c=>`${esc(c[0])} <b>${c[1]}</b>件`).join('　'):'紹介項目は準備中。代表動画を掲載'}</div><div class="n">登録者 ${esc(y.subs)}(2026年12月8日時点)</div></a>`}).join('')};
+renderShelf();
+$('gchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;grp=b.dataset.g;renderShelf()});
+
+const svg=$('night');
+const draw=()=>{
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+  let st='';for(let i=0;i<60;i++)st+=`<circle cx="${(r()*W).toFixed(1)}" cy="${(r()*H*.55).toFixed(1)}" r="${(r()*1.2+.3).toFixed(2)}" fill="#ece6d8" opacity="${(r()*.5+.2).toFixed(2)}"/>`;
+  const mx=W*.82,my=H*.28,mr=Math.min(W,H)*.14;
+  let br='';const n=Math.round(W/18);
+  for(let i=0;i<n;i++){const x=i*W/n+r()*10,len=H*(.35+r()*.5),c=x+(r()-.5)*40;br+=`<path d="M${x.toFixed(1)} -5 Q${c.toFixed(1)} ${(len*.5).toFixed(1)} ${(x+(r()-.5)*24).toFixed(1)} ${len.toFixed(1)}" stroke="${r()<.5?'#2c3a33':'#3b4a40'}" stroke-width="${(r()*1.6+.8).toFixed(1)}" fill="none" opacity=".9"/>`;
+    for(let k=1;k<6;k++){const t=k/6,ly=len*t,lx=x+(c-x)*2*t*(1-t)*.9;br+=`<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="2" ry="6" fill="#33443a" transform="rotate(${(r()*40-20).toFixed(0)} ${lx.toFixed(1)} ${ly.toFixed(1)})"/>`}}
+  svg.innerHTML=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ece6d8" stop-opacity=".25"/><stop offset="1" stop-color="#ece6d8" stop-opacity="0"/></radialGradient></defs>${st}
+  <circle cx="${mx}" cy="${my}" r="${mr*2.6}" fill="url(#glow)"/><circle cx="${mx}" cy="${my}" r="${mr}" fill="#e9e1cc"/><circle cx="${mx-mr*.3}" cy="${my-mr*.2}" r="${mr*.18}" fill="#d6ccb2"/><circle cx="${mx+mr*.35}" cy="${my+mr*.3}" r="${mr*.12}" fill="#d6ccb2"/>
+  <path d="M0 ${H*.86} Q${W*.3} ${H*.78} ${W*.55} ${H*.84} T${W} ${H*.8} V${H} H0Z" fill="#0b0d12"/>
+  <rect x="${W*.08}" y="${H*.7}" width="${W*.05}" height="${H*.16}" fill="#0b0d12"/><rect x="${W*.06}" y="${H*.68}" width="${W*.09}" height="${H*.025}" fill="#0b0d12"/>
+  <g>${br}</g>`;
+};
+const nightRO=new ResizeObserver(draw);nightRO.observe(svg);
+
+const showYT=y=>{
+  $('ytk').textContent=y.kinds.join('・');$('ytn').textContent=y.name;$('yts').textContent=y.sum;
+  const it=itemsOf(y.id);
+  $('ytst').innerHTML=[[y.subs,'登録者(2026年12月8日時点)'],[y.since,'チャンネル開設'],[it.length+'件','図鑑に載せた紹介']].filter(s=>s[0]).map(s=>`<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+  $('ytf').innerHTML=y.facts.map(f=>`<li><span class="st ${f[0]}">${LBL[f[0]]}</span>${esc(f[1])}</li>`).join('')+(y.memo?`<li style="color:var(--dim)">${esc(y.memo)}</li>`:'');
+  $('ytsrc').innerHTML=`出典: ${y.src.map(s=>`<a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>`).join('、')}、<a href="${esc(y.ch)}" target="_blank" rel="noopener">YouTubeチャンネル</a>`;
+  const vids=(y.vids||[]).map(v=>[v[0],v[1],v[2],'代表動画']);it.forEach(x=>x.by.filter(b=>b[0]===y.id).forEach(b=>vids.push([b[1],b[2],b[3],tyOf(x.type).name+'「'+x.name+'」'])));
+  COLLAB.forEach(c=>{if(c[0]===y.id)vids.push([c[2],c[3],c[4],'ゲスト: '+ytOf(c[1]).name]);else if(c[1]===y.id)vids.push([c[2],c[3],c[4],ytOf(c[0]).name+'に出演']);});
+  $('ytv').innerHTML=vids.map(v=>`<li><a href="${V(v[1])}" target="_blank" rel="noopener">${esc(v[0])}</a><small>${esc(v[2])}公開 ・ ${esc(v[3])}</small></li>`).join('');
+  $('ytg').innerHTML=TYPES.map(t=>{const l=it.filter(x=>x.type===t.id);return `<div class="grp"><h3>紹介した${esc(t.name)}<span>${l.length}件</span></h3>${l.length?`<div class="items">${l.map(x=>card(x,false)).join('')}</div>`:`<p class="empty">まだ登録していません。</p>`}</div>`}).join('');
+};
+
+let cur=null,kind='';
+const renderItems=()=>{
+  const q=$('q').value.trim().toLowerCase();
+  const all=ITEMS.filter(x=>x.type===cur.id);
+  const list=all.filter(x=>!kind||x.by.some(b=>b[0]===kind)).filter(x=>!q||(x.name+x.sum+x.kind+x.tags.join('')+x.facts.map(f=>f[1]).join('')+x.by.map(b=>ytOf(b[0]).name+b[1]).join('')).toLowerCase().includes(q));
+  $('cn').textContent=(q||kind)?`${list.length}件が該当`:`${all.length}件`;
+  $('items').innerHTML=list.length?list.map(x=>card(x,true)).join(''):'<p class="empty">該当する項目はありません。</p>';
+};
+const renderChips=()=>{const ys=YT.filter(y=>ITEMS.some(x=>x.type===cur.id&&x.by.some(b=>b[0]===y.id)));$('chips').innerHTML=[['','すべてのYouTuber'],...ys.map(y=>[y.id,y.name])].map(k=>`<button type="button" data-k="${esc(k[0])}" aria-pressed="${k[0]===kind}">${esc(k[1])}</button>`).join('')};
+$('q').addEventListener('input',renderItems);
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kind=b.dataset.k;renderChips();renderItems()});
+const route=()=>{
+  const h=location.hash.slice(1);const y=ytOf(h);const t=h.startsWith('t-')?tyOf(h.slice(2)):null;const ab=h==='about';
+  $('about').hidden=!ab;$('home').hidden=!!(y||t||ab);$('yt').hidden=!y;$('ty').hidden=!t;
+  document.querySelectorAll('.nav a.t').forEach(a=>a.classList.toggle('on',a.dataset.v===(t||ab?h:(y?'#':''))));
+  if(y)showYT(y);
+  if(t){cur=t;$('tyn').textContent=t.name;$('tyd').textContent=t.desc;$('q').value='';kind='';renderChips();renderItems()}
+  if(y||t||ab)window.scrollTo(0,0);
+};
+addEventListener('hashchange',route);route();
+
+const V_MIN=3;let sb=null,scores={},mine={};
+const paintVotes=()=>{document.querySelectorAll('.vote').forEach(el=>{const id=el.dataset.id,sc=scores[id],a=el.querySelector('.avg');
+  if(!sb){a.textContent='投票は準備中です';el.querySelectorAll('button').forEach(b=>b.disabled=true);return}
+  a.textContent=sc&&sc.n>=V_MIN?`平均 ${sc.avg.toFixed(1)} (${sc.n}票)`:`まだ票が少ないため集計前です${sc?`(${sc.n}票)`:''}`;
+  el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(mine[id]===+b.dataset.n)))})};
+const loadScores=async()=>{const {data}=await sb.from('item_scores').select('*');scores={};(data||[]).forEach(r=>scores[r.item_id]={avg:+r.avg_score,n:+r.votes});
+  const {data:m}=await sb.from('votes').select('item_id,score');mine={};(m||[]).forEach(r=>mine[r.item_id]=r.score);paintVotes()};
+document.addEventListener('click',async e=>{const b=e.target.closest('.vote button');if(!b||!sb)return;const id=b.closest('.vote').dataset.id,n=+b.dataset.n;
+  b.disabled=true;const {error}=await sb.from('votes').upsert({item_id:id,score:n},{onConflict:'item_id,voter_id'});b.disabled=false;
+  if(error){b.closest('.vote').querySelector('.avg').textContent='投票できませんでした。時間をおいてお試しください';return}await loadScores()});
+new MutationObserver(()=>paintVotes()).observe(document.querySelector('main'),{childList:true,subtree:true});
+(async()=>{const c=window.KZ_CONFIG||{};if(!c.supabaseUrl||!c.supabaseAnonKey||!window.supabase){paintVotes();return}
+  try{sb=window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey);const {data:{session}}=await sb.auth.getSession();if(!session)await sb.auth.signInAnonymously();await loadScores()}catch(err){sb=null;paintVotes()}})();
+
+}
+</script>
+</body>
+</html>
