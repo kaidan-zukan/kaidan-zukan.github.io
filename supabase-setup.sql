@@ -7,6 +7,7 @@ create table if not exists public.votes (
   primary key (item_id, voter_id)
 );
 alter table public.votes enable row level security;
+grant select, insert, update on public.votes to authenticated;
 create policy "read own votes"   on public.votes for select using (voter_id = auth.uid());
 create policy "insert own votes" on public.votes for insert with check (voter_id = auth.uid());
 create policy "update own votes" on public.votes for update using (voter_id = auth.uid()) with check (voter_id = auth.uid());
